@@ -20,8 +20,10 @@ Diseño e implementación de un Data Warehouse bajo arquitectura *Star Schema* p
  ┃ ┣ 📜 1_Arquitectura_Hefesto.md
  ┃ ┣ 📜 2_Modelo_Dimensional.md
  ┃ ┣ 📜 3_Pipeline_ETL.md
- ┃ ┗ 📜 4_Capa_Semantica_DAX.md
+ ┃ ┣ 📜 4_Capa_Semantica_DAX.md
+ ┃ ┗ 📜 5_Diccionario_Extraccion_SSIS.md # Consultas SSIS para dimensiones
  ┣ 📂 sql/                 # Scripts DDL/DML para OLTP, DW y UDFs
+ ┃ ┗ 📜 00_OltpSanFrancisco_DDL_Parcial.sql # Base de datos transaccional origen
  ┣ 📂 ssis_etl/            # Solución de Visual Studio (Integration Services)
  ┣ 📂 powerbi/             # Archivos .pbix y reportes
  ┣ 📜 .gitignore
