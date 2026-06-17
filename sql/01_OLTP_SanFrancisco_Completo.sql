@@ -4,7 +4,7 @@
    ============================================================================
    Motor:        SQL Server 2022
    Nivel:        Totalmente normalizado (3FN / BCNF donde aplica)
-   Arquitectura: Modular por schemas
+   Convención:   CamelCase (PascalCase para Tablas, camelCase para columnas)
    Autor:        Equipo DataEdu
    ============================================================================
    ÍNDICE DE SCHEMAS
@@ -26,99 +26,118 @@
 USE master;
 GO
 
-IF EXISTS (SELECT name FROM sys.databases WHERE name = 'OLTP_SanFrancisco')
-    DROP DATABASE OLTP_SanFrancisco;
+IF EXISTS (SELECT name FROM sys.databases WHERE name = 'OltpSanFrancisco')
+    DROP DATABASE OltpSanFrancisco;
 GO
 
-CREATE DATABASE OLTP_SanFrancisco;
+CREATE DATABASE OltpSanFrancisco;
 GO
 
-USE OLTP_SanFrancisco;
+USE OltpSanFrancisco;
 GO
 
 -- ============================================================================
--- CREACIÓN DE SCHEMAS (módulos)
+-- CREACIÓN DE SCHEMAS
 -- ============================================================================
-CREATE SCHEMA seg;     GO  -- Seguridad / catálogos generales
-CREATE SCHEMA per;     GO  -- Personas
-CREATE SCHEMA acad;    GO  -- Académico
-CREATE SCHEMA fin;     GO  -- Financiero
-CREATE SCHEMA trans;   GO  -- Transporte
-CREATE SCHEMA com;     GO  -- Comedor
-CREATE SCHEMA bib;     GO  -- Biblioteca
-CREATE SCHEMA sal;     GO  -- Salud
-CREATE SCHEMA ext;     GO  -- Extracurriculares
-CREATE SCHEMA evt;     GO  -- Eventos
-CREATE SCHEMA inf;     GO  -- Infraestructura
-CREATE SCHEMA comu;    GO  -- Comunicación
-
--- (Nota: Se incluye toda la estructura documentada. En un entorno de producción, 
--- se debe ajustar las rutas de archivo de FILEGROWTH de acuerdo al hardware).
+CREATE SCHEMA seg;  GO
+CREATE SCHEMA per;  GO
+CREATE SCHEMA acad; GO
+CREATE SCHEMA fin;  GO
+CREATE SCHEMA trans;GO
+CREATE SCHEMA com;  GO
+CREATE SCHEMA bib;  GO
+CREATE SCHEMA sal;  GO
+CREATE SCHEMA ext;  GO
+CREATE SCHEMA evt;  GO
+CREATE SCHEMA inf;  GO
+CREATE SCHEMA comu; GO
 
 /* ============================================================================
    MÓDULO: seg (Seguridad y Catálogos Generales)
    ============================================================================ */
 
-CREATE TABLE seg.Pais (
-    id_pais         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_pais     VARCHAR(80)     NOT NULL,
-    codigo_iso      CHAR(3)         NOT NULL UNIQUE
+CREATE TABLE seg.Pais
+(
+    idPais         INT             IDENTITY(1,1) NOT NULL,
+    nombrePais     VARCHAR(80)     NOT NULL,
+    codigoIso      CHAR(3)         NOT NULL,
+    CONSTRAINT PkPais PRIMARY KEY (idPais),
+    CONSTRAINT UqPaisIso UNIQUE (codigoIso)
 );
 GO
 
-CREATE TABLE seg.Departamento (
-    id_departamento INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_pais_fk      INT             NOT NULL REFERENCES seg.Pais(id_pais),
-    nombre_departamento VARCHAR(80) NOT NULL
+CREATE TABLE seg.Departamento
+(
+    idDepartamento INT             IDENTITY(1,1) NOT NULL,
+    idPaisFk       INT             NOT NULL,
+    nombreDepartamento VARCHAR(80) NOT NULL,
+    CONSTRAINT PkDepartamento PRIMARY KEY (idDepartamento),
+    CONSTRAINT FkDepartamentoPais FOREIGN KEY (idPaisFk) REFERENCES seg.Pais(idPais)
 );
 GO
 
-CREATE TABLE seg.Ciudad (
-    id_ciudad           INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_departamento_fk  INT             NOT NULL REFERENCES seg.Departamento(id_departamento),
-    nombre_ciudad       VARCHAR(80)     NOT NULL
+CREATE TABLE seg.Ciudad
+(
+    idCiudad           INT             IDENTITY(1,1) NOT NULL,
+    idDepartamentoFk   INT             NOT NULL,
+    nombreCiudad       VARCHAR(80)     NOT NULL,
+    CONSTRAINT PkCiudad PRIMARY KEY (idCiudad),
+    CONSTRAINT FkCiudadDepartamento FOREIGN KEY (idDepartamentoFk) REFERENCES seg.Departamento(idDepartamento)
 );
 GO
 
-CREATE TABLE seg.Direccion (
-    id_direccion    INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_ciudad_fk    INT             NOT NULL REFERENCES seg.Ciudad(id_ciudad),
-    calle_avenida   VARCHAR(150)    NOT NULL,
-    numero          VARCHAR(20)     NULL,
-    zona_barrio     VARCHAR(80)     NULL,
-    referencia      VARCHAR(200)    NULL,
-    latitud         DECIMAL(9,6)    NULL,
-    longitud        DECIMAL(9,6)    NULL
+CREATE TABLE seg.Direccion
+(
+    idDireccion    INT             IDENTITY(1,1) NOT NULL,
+    idCiudadFk     INT             NOT NULL,
+    calleAvenida   VARCHAR(150)    NOT NULL,
+    numero         VARCHAR(20)     NULL,
+    zonaBarrio     VARCHAR(80)     NULL,
+    referencia     VARCHAR(200)    NULL,
+    latitud        DECIMAL(9,6)    NULL,
+    longitud       DECIMAL(9,6)    NULL,
+    CONSTRAINT PkDireccion PRIMARY KEY (idDireccion),
+    CONSTRAINT FkDireccionCiudad FOREIGN KEY (idCiudadFk) REFERENCES seg.Ciudad(idCiudad)
 );
 GO
 
-CREATE TABLE seg.TipoDocumento (
-    id_tipo_documento   INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo         VARCHAR(50)     NOT NULL
+CREATE TABLE seg.TipoDocumento
+(
+    idTipoDocumento   INT             IDENTITY(1,1) NOT NULL,
+    nombreTipo        VARCHAR(50)     NOT NULL,
+    CONSTRAINT PkTipoDocumento PRIMARY KEY (idTipoDocumento)
 );
 GO
 
-CREATE TABLE seg.Sexo (
-    id_sexo         TINYINT         NOT NULL PRIMARY KEY,
-    descripcion     VARCHAR(20)     NOT NULL
+CREATE TABLE seg.Sexo
+(
+    idSexo         TINYINT         NOT NULL,
+    descripcion    VARCHAR(20)     NOT NULL,
+    CONSTRAINT PkSexo PRIMARY KEY (idSexo)
 );
 GO
 
-CREATE TABLE seg.TipoSangre (
-    id_tipo_sangre  TINYINT         IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    descripcion     VARCHAR(5)      NOT NULL
+CREATE TABLE seg.TipoSangre
+(
+    idTipoSangre   TINYINT         IDENTITY(1,1) NOT NULL,
+    descripcion    VARCHAR(5)      NOT NULL,   
+    CONSTRAINT PkTipoSangre PRIMARY KEY (idTipoSangre)
 );
 GO
 
-CREATE TABLE seg.Religion (
-    id_religion     SMALLINT        IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_religion VARCHAR(60)     NOT NULL
+CREATE TABLE seg.Religion
+(
+    idReligion     SMALLINT        IDENTITY(1,1) NOT NULL,
+    nombreReligion VARCHAR(60)     NOT NULL,
+    CONSTRAINT PkReligion PRIMARY KEY (idReligion)
 );
 GO
 
-CREATE TABLE seg.Parentesco (
-    id_parentesco   SMALLINT        IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_parentesco VARCHAR(40)   NOT NULL
+CREATE TABLE seg.Parentesco
+(
+    idParentesco     SMALLINT        IDENTITY(1,1) NOT NULL,
+    nombreParentesco VARCHAR(40)     NOT NULL,    
+    CONSTRAINT PkParentesco PRIMARY KEY (idParentesco)
 );
 GO
 
@@ -126,126 +145,174 @@ GO
    MÓDULO: per (Personas)
    ============================================================================ */
 
-CREATE TABLE per.Persona (
-    id_persona          INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_tipo_documento_fk INT            NOT NULL REFERENCES seg.TipoDocumento(id_tipo_documento),
-    numero_documento    VARCHAR(20)     NOT NULL,
-    nombres             VARCHAR(100)    NOT NULL,
-    apellido_paterno    VARCHAR(60)     NOT NULL,
-    apellido_materno    VARCHAR(60)     NULL,
-    id_sexo_fk          TINYINT         NOT NULL REFERENCES seg.Sexo(id_sexo),
-    fecha_nacimiento    DATE            NOT NULL,
-    id_pais_nacimiento_fk INT           NULL REFERENCES seg.Pais(id_pais),
-    id_direccion_fk     INT             NULL REFERENCES seg.Direccion(id_direccion),
-    telefono_principal  VARCHAR(20)     NULL,
-    telefono_secundario VARCHAR(20)     NULL,
-    correo_electronico  VARCHAR(120)    NULL,
-    id_tipo_sangre_fk   TINYINT         NULL REFERENCES seg.TipoSangre(id_tipo_sangre),
-    id_religion_fk      SMALLINT        NULL REFERENCES seg.Religion(id_religion),
-    foto_url            VARCHAR(255)    NULL,
-    fecha_registro      DATETIME        NOT NULL DEFAULT GETDATE(),
-    activo              BIT             NOT NULL DEFAULT 1,
-    CONSTRAINT UQ_Persona_Documento UNIQUE (id_tipo_documento_fk, numero_documento)
+CREATE TABLE per.Persona
+(
+    idPersona            INT             IDENTITY(1,1) NOT NULL,
+    idTipoDocumentoFk    INT             NOT NULL,
+    numeroDocumento      VARCHAR(20)     NOT NULL,
+    nombres              VARCHAR(100)    NOT NULL,
+    apellidoPaterno      VARCHAR(60)     NOT NULL,
+    apellidoMaterno      VARCHAR(60)     NULL,
+    idSexoFk             TINYINT         NOT NULL,
+    fechaNacimiento      DATE            NOT NULL,
+    idPaisNacimientoFk   INT             NULL,
+    idDireccionFk        INT             NULL,
+    telefonoPrincipal    VARCHAR(20)     NULL,
+    telefonoSecundario   VARCHAR(20)     NULL,
+    correoElectronico    VARCHAR(120)    NULL,
+    idTipoSangreFk       TINYINT         NULL,
+    idReligionFk         SMALLINT        NULL,
+    fotoUrl              VARCHAR(255)    NULL,
+    fechaRegistro        DATETIME        NOT NULL DEFAULT GETDATE(),
+    activo               BIT             NOT NULL DEFAULT 1,
+    CONSTRAINT PkPersona PRIMARY KEY (idPersona),
+    CONSTRAINT UqPersonaDocumento UNIQUE (idTipoDocumentoFk, numeroDocumento),
+    CONSTRAINT FkPersonaTipoDoc   FOREIGN KEY (idTipoDocumentoFk) REFERENCES seg.TipoDocumento(idTipoDocumento),
+    CONSTRAINT FkPersonaSexo      FOREIGN KEY (idSexoFk) REFERENCES seg.Sexo(idSexo),
+    CONSTRAINT FkPersonaPaisNac   FOREIGN KEY (idPaisNacimientoFk) REFERENCES seg.Pais(idPais),
+    CONSTRAINT FkPersonaDireccion FOREIGN KEY (idDireccionFk) REFERENCES seg.Direccion(idDireccion),
+    CONSTRAINT FkPersonaTipoSangre FOREIGN KEY (idTipoSangreFk) REFERENCES seg.TipoSangre(idTipoSangre),
+    CONSTRAINT FkPersonaReligion  FOREIGN KEY (idReligionFk) REFERENCES seg.Religion(idReligion)
 );
 GO
 
-CREATE TABLE seg.Usuario (
-    id_usuario          INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_persona_fk       INT             NOT NULL REFERENCES per.Persona(id_persona) UNIQUE,
-    nombre_usuario      VARCHAR(50)     NOT NULL UNIQUE,
-    contrasena_hash     VARBINARY(256)  NOT NULL,
-    salt                VARBINARY(64)   NOT NULL,
-    correo_institucional VARCHAR(120)   NOT NULL UNIQUE,
-    ultimo_acceso       DATETIME        NULL,
-    requiere_cambio_clave BIT           NOT NULL DEFAULT 1,
-    bloqueado           BIT             NOT NULL DEFAULT 0,
-    fecha_creacion      DATETIME        NOT NULL DEFAULT GETDATE()
+CREATE TABLE seg.Usuario
+(
+    idUsuario             INT             IDENTITY(1,1) NOT NULL,
+    idPersonaFk           INT             NOT NULL,
+    nombreUsuario         VARCHAR(50)     NOT NULL,
+    contrasenaHash        VARBINARY(256)  NOT NULL,
+    salt                  VARBINARY(64)   NOT NULL,
+    correoInstitucional   VARCHAR(120)    NOT NULL,
+    ultimoAcceso          DATETIME        NULL,
+    requiereCambioClave   BIT             NOT NULL DEFAULT 1,
+    bloqueado             BIT             NOT NULL DEFAULT 0,
+    fechaCreacion         DATETIME        NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT PkUsuario PRIMARY KEY (idUsuario),
+    CONSTRAINT UqUsuarioNombre UNIQUE (nombreUsuario),
+    CONSTRAINT UqUsuarioCorreoInst UNIQUE (correoInstitucional),
+    CONSTRAINT UqUsuarioPersona UNIQUE (idPersonaFk),
+    CONSTRAINT FkUsuarioPersona FOREIGN KEY (idPersonaFk) REFERENCES per.Persona(idPersona)
 );
 GO
 
-CREATE TABLE seg.Rol (
-    id_rol          INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_rol      VARCHAR(50)     NOT NULL UNIQUE,
-    descripcion     VARCHAR(200)    NULL
+CREATE TABLE seg.Rol
+(
+    idRol           INT             IDENTITY(1,1) NOT NULL,
+    nombreRol       VARCHAR(50)     NOT NULL,   
+    descripcion     VARCHAR(200)    NULL,
+    CONSTRAINT PkRol PRIMARY KEY (idRol),
+    CONSTRAINT UqRolNombre UNIQUE (nombreRol)
 );
 GO
 
-CREATE TABLE seg.UsuarioRol (
-    id_usuario_fk   INT             NOT NULL REFERENCES seg.Usuario(id_usuario),
-    id_rol_fk       INT             NOT NULL REFERENCES seg.Rol(id_rol),
-    fecha_asignacion DATETIME       NOT NULL DEFAULT GETDATE(),
-    PRIMARY KEY (id_usuario_fk, id_rol_fk)
+CREATE TABLE seg.UsuarioRol
+(
+    idUsuarioFk     INT             NOT NULL,
+    idRolFk         INT             NOT NULL,
+    fechaAsignacion DATETIME        NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT PkUsuarioRol PRIMARY KEY (idUsuarioFk, idRolFk),
+    CONSTRAINT FkUsuarioRolUsuario FOREIGN KEY (idUsuarioFk) REFERENCES seg.Usuario(idUsuario),
+    CONSTRAINT FkUsuarioRolRol     FOREIGN KEY (idRolFk) REFERENCES seg.Rol(idRol)
 );
 GO
 
-CREATE TABLE per.Estudiante (
-    id_estudiante       INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_persona_fk       INT             NOT NULL REFERENCES per.Persona(id_persona) UNIQUE,
-    codigo_estudiante   VARCHAR(20)     NOT NULL UNIQUE,
-    fecha_ingreso_colegio DATE          NOT NULL,
-    id_nacionalidad_fk  INT             NULL REFERENCES seg.Pais(id_pais),
-    idioma_materno      VARCHAR(50)     NULL,
-    observaciones_generales VARCHAR(500) NULL,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Activo' CHECK (estado IN ('Activo','Retirado','Egresado','Suspendido'))
+CREATE TABLE per.Estudiante
+(
+    idEstudiante         INT             IDENTITY(1,1) NOT NULL,
+    idPersonaFk          INT             NOT NULL,
+    codigoEstudiante     VARCHAR(20)     NOT NULL,   
+    fechaIngresoColegio  DATE            NOT NULL,
+    idNacionalidadFk     INT             NULL,
+    idiomaMaterno        VARCHAR(50)     NULL,
+    observacionesGenerales VARCHAR(500)  NULL,
+    estado               VARCHAR(20)     NOT NULL DEFAULT 'Activo', 
+    CONSTRAINT PkEstudiante PRIMARY KEY (idEstudiante),
+    CONSTRAINT UqEstudiantePersona UNIQUE (idPersonaFk),
+    CONSTRAINT UqEstudianteCodigo UNIQUE (codigoEstudiante),
+    CONSTRAINT FkEstudiantePersona FOREIGN KEY (idPersonaFk) REFERENCES per.Persona(idPersona),
+    CONSTRAINT FkEstudianteNacionalidad FOREIGN KEY (idNacionalidadFk) REFERENCES seg.Pais(idPais),
+    CONSTRAINT ChkEstudianteEstado CHECK (estado IN ('Activo','Retirado','Egresado','Suspendido'))
 );
 GO
 
-CREATE TABLE per.PadreTutor (
-    id_padre_tutor      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_persona_fk       INT             NOT NULL REFERENCES per.Persona(id_persona) UNIQUE,
-    ocupacion           VARCHAR(100)    NULL,
-    lugar_trabajo       VARCHAR(120)    NULL,
-    telefono_trabajo    VARCHAR(20)     NULL,
-    nivel_educativo     VARCHAR(50)     NULL,
-    es_responsable_pago BIT             NOT NULL DEFAULT 0
+CREATE TABLE per.PadreTutor
+(
+    idPadreTutor         INT             IDENTITY(1,1) NOT NULL,
+    idPersonaFk          INT             NOT NULL,
+    ocupacion            VARCHAR(100)    NULL,
+    lugarTrabajo         VARCHAR(120)    NULL,
+    telefonoTrabajo      VARCHAR(20)     NULL,
+    nivelEducativo       VARCHAR(50)     NULL,
+    esResponsablePago    BIT             NOT NULL DEFAULT 0,
+    CONSTRAINT PkPadreTutor PRIMARY KEY (idPadreTutor),
+    CONSTRAINT UqPadreTutorPersona UNIQUE (idPersonaFk),
+    CONSTRAINT FkPadreTutorPersona FOREIGN KEY (idPersonaFk) REFERENCES per.Persona(idPersona)
 );
 GO
 
-CREATE TABLE per.EstudianteTutor (
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_padre_tutor_fk   INT             NOT NULL REFERENCES per.PadreTutor(id_padre_tutor),
-    id_parentesco_fk    SMALLINT        NOT NULL REFERENCES seg.Parentesco(id_parentesco),
-    vive_con_estudiante BIT             NOT NULL DEFAULT 1,
-    es_contacto_emergencia BIT          NOT NULL DEFAULT 0,
-    orden_contacto      TINYINT         NOT NULL DEFAULT 1,
-    PRIMARY KEY (id_estudiante_fk, id_padre_tutor_fk)
+CREATE TABLE per.EstudianteTutor
+(
+    idEstudianteFk       INT             NOT NULL,
+    idPadreTutorFk       INT             NOT NULL,
+    idParentescoFk       SMALLINT        NOT NULL,
+    viveConEstudiante    BIT             NOT NULL DEFAULT 1,
+    esContactoEmergencia BIT             NOT NULL DEFAULT 0,
+    ordenContacto        TINYINT         NOT NULL DEFAULT 1,   
+    CONSTRAINT PkEstudianteTutor PRIMARY KEY (idEstudianteFk, idPadreTutorFk),
+    CONSTRAINT FkEtEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkEtPadreTutor FOREIGN KEY (idPadreTutorFk) REFERENCES per.PadreTutor(idPadreTutor),
+    CONSTRAINT FkEtParentesco FOREIGN KEY (idParentescoFk) REFERENCES seg.Parentesco(idParentesco)
 );
 GO
 
-CREATE TABLE per.Cargo (
-    id_cargo        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_cargo    VARCHAR(80)     NOT NULL,
-    es_docente      BIT             NOT NULL DEFAULT 0
+CREATE TABLE per.Cargo
+(
+    idCargo         INT             IDENTITY(1,1) NOT NULL,
+    nombreCargo     VARCHAR(80)     NOT NULL,   
+    esDocente       BIT             NOT NULL DEFAULT 0,
+    CONSTRAINT PkCargo PRIMARY KEY (idCargo)
 );
 GO
 
-CREATE TABLE per.Personal (
-    id_personal         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_persona_fk       INT             NOT NULL REFERENCES per.Persona(id_persona) UNIQUE,
-    codigo_empleado     VARCHAR(20)     NOT NULL UNIQUE,
-    id_cargo_fk         INT             NOT NULL REFERENCES per.Cargo(id_cargo),
-    fecha_contratacion  DATE            NOT NULL,
-    fecha_cese          DATE            NULL,
-    tipo_contrato       VARCHAR(30)     NOT NULL DEFAULT 'Indefinido',
-    salario_base        DECIMAL(10,2)   NULL,
-    turno               VARCHAR(10)     NULL,
-    activo              BIT             NOT NULL DEFAULT 1
+CREATE TABLE per.Personal
+(
+    idPersonal           INT             IDENTITY(1,1) NOT NULL,
+    idPersonaFk          INT             NOT NULL,
+    codigoEmpleado       VARCHAR(20)     NOT NULL,
+    idCargoFk            INT             NOT NULL,
+    fechaContratacion    DATE            NOT NULL,
+    fechaCese            DATE            NULL,
+    tipoContrato         VARCHAR(30)     NOT NULL DEFAULT 'Indefinido', 
+    salarioBase          DECIMAL(10,2)   NULL,
+    turno                VARCHAR(10)     NULL,  
+    activo               BIT             NOT NULL DEFAULT 1,
+    CONSTRAINT PkPersonal PRIMARY KEY (idPersonal),
+    CONSTRAINT UqPersonalPersona UNIQUE (idPersonaFk),
+    CONSTRAINT UqPersonalCodigo UNIQUE (codigoEmpleado),
+    CONSTRAINT FkPersonalPersona FOREIGN KEY (idPersonaFk) REFERENCES per.Persona(idPersona),
+    CONSTRAINT FkPersonalCargo   FOREIGN KEY (idCargoFk) REFERENCES per.Cargo(idCargo)
 );
 GO
 
-CREATE TABLE per.Especialidad (
-    id_especialidad     INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_especialidad VARCHAR(100)    NOT NULL
+CREATE TABLE per.Especialidad
+(
+    idEspecialidad      INT             IDENTITY(1,1) NOT NULL,
+    nombreEspecialidad  VARCHAR(100)    NOT NULL,
+    CONSTRAINT PkEspecialidad PRIMARY KEY (idEspecialidad)
 );
 GO
 
-CREATE TABLE per.PersonalEspecialidad (
-    id_personal_fk      INT             NOT NULL REFERENCES per.Personal(id_personal),
-    id_especialidad_fk  INT             NOT NULL REFERENCES per.Especialidad(id_especialidad),
-    titulo_obtenido     VARCHAR(150)    NULL,
-    institucion_emisora VARCHAR(150)    NULL,
-    anio_obtencion      SMALLINT        NULL,
-    PRIMARY KEY (id_personal_fk, id_especialidad_fk)
+CREATE TABLE per.PersonalEspecialidad
+(
+    idPersonalFk        INT             NOT NULL,
+    idEspecialidadFk    INT             NOT NULL,
+    tituloObtenido      VARCHAR(150)    NULL,
+    institucionEmisora  VARCHAR(150)    NULL,
+    anioObtencion       SMALLINT        NULL,
+    CONSTRAINT PkPersonalEspecialidad PRIMARY KEY (idPersonalFk, idEspecialidadFk),
+    CONSTRAINT FkPePersonal     FOREIGN KEY (idPersonalFk) REFERENCES per.Personal(idPersonal),
+    CONSTRAINT FkPeEspecialidad FOREIGN KEY (idEspecialidadFk) REFERENCES per.Especialidad(idEspecialidad)
 );
 GO
 
@@ -253,30 +320,38 @@ GO
    MÓDULO: inf (Infraestructura)
    ============================================================================ */
 
-CREATE TABLE inf.Pabellon (
-    id_pabellon     INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_pabellon VARCHAR(60)     NOT NULL,
-    numero_pisos    TINYINT         NULL,
-    anio_construccion SMALLINT      NULL
+CREATE TABLE inf.Pabellon
+(
+    idPabellon       INT             IDENTITY(1,1) NOT NULL,
+    nombrePabellon   VARCHAR(60)     NOT NULL,   
+    numeroPisos      TINYINT         NULL,
+    anioConstruccion SMALLINT        NULL,
+    CONSTRAINT PkPabellon PRIMARY KEY (idPabellon)
 );
 GO
 
-CREATE TABLE inf.TipoAmbiente (
-    id_tipo_ambiente INT            IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo      VARCHAR(60)    NOT NULL
+CREATE TABLE inf.TipoAmbiente
+(
+    idTipoAmbiente   INT            IDENTITY(1,1) NOT NULL,
+    nombreTipo       VARCHAR(60)    NOT NULL,
+    CONSTRAINT PkTipoAmbiente PRIMARY KEY (idTipoAmbiente)
 );
 GO
 
-CREATE TABLE inf.Ambiente (
-    id_ambiente         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_pabellon_fk      INT             NOT NULL REFERENCES inf.Pabellon(id_pabellon),
-    id_tipo_ambiente_fk INT             NOT NULL REFERENCES inf.TipoAmbiente(id_tipo_ambiente),
-    nombre_ambiente     VARCHAR(60)     NOT NULL,
-    piso                TINYINT         NULL,
-    capacidad           SMALLINT        NULL,
-    tiene_proyector     BIT             NOT NULL DEFAULT 0,
-    tiene_aire_acond    BIT             NOT NULL DEFAULT 0,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Operativo'
+CREATE TABLE inf.Ambiente
+(
+    idAmbiente           INT             IDENTITY(1,1) NOT NULL,
+    idPabellonFk         INT             NOT NULL,
+    idTipoAmbienteFk     INT             NOT NULL,
+    nombreAmbiente       VARCHAR(60)     NOT NULL,   
+    piso                 TINYINT         NULL,
+    capacidad            SMALLINT        NULL,
+    tieneProyector       BIT             NOT NULL DEFAULT 0,
+    tieneAireAcond       BIT             NOT NULL DEFAULT 0,
+    estado               VARCHAR(20)     NOT NULL DEFAULT 'Operativo', 
+    CONSTRAINT PkAmbiente PRIMARY KEY (idAmbiente),
+    CONSTRAINT FkAmbientePabellon FOREIGN KEY (idPabellonFk) REFERENCES inf.Pabellon(idPabellon),
+    CONSTRAINT FkAmbienteTipo     FOREIGN KEY (idTipoAmbienteFk) REFERENCES inf.TipoAmbiente(idTipoAmbiente)
 );
 GO
 
@@ -284,197 +359,272 @@ GO
    MÓDULO: acad (Académico)
    ============================================================================ */
 
-CREATE TABLE acad.NivelEducativo (
-    id_nivel        TINYINT         IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_nivel    VARCHAR(30)     NOT NULL,
-    orden           TINYINT         NOT NULL
+CREATE TABLE acad.NivelEducativo
+(
+    idNivel         TINYINT         IDENTITY(1,1) NOT NULL,
+    nombreNivel     VARCHAR(30)     NOT NULL,
+    orden           TINYINT         NOT NULL,
+    CONSTRAINT PkNivelEducativo PRIMARY KEY (idNivel)
 );
 GO
 
-CREATE TABLE acad.Gestion (
-    id_gestion      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    anio            SMALLINT        NOT NULL UNIQUE,
-    nombre_gestion  VARCHAR(20)     NOT NULL,
-    fecha_inicio    DATE            NOT NULL,
-    fecha_fin       DATE            NOT NULL,
-    estado          VARCHAR(20)     NOT NULL DEFAULT 'Planificada'
+CREATE TABLE acad.Gestion
+(
+    idGestion       INT             IDENTITY(1,1) NOT NULL,
+    anio            SMALLINT        NOT NULL,
+    nombreGestion   VARCHAR(20)     NOT NULL,   
+    fechaInicio     DATE            NOT NULL,
+    fechaFin        DATE            NOT NULL,
+    estado          VARCHAR(20)     NOT NULL DEFAULT 'Planificada', 
+    CONSTRAINT PkGestion PRIMARY KEY (idGestion),
+    CONSTRAINT UqGestionAnio UNIQUE (anio)
 );
 GO
 
-CREATE TABLE acad.Periodo (
-    id_periodo      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_gestion_fk   INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
-    numero_periodo  TINYINT         NOT NULL,
-    nombre_periodo  VARCHAR(30)     NOT NULL,
-    fecha_inicio    DATE            NOT NULL,
-    fecha_fin       DATE            NOT NULL,
-    fecha_cierre_notas DATE         NULL,
-    UNIQUE (id_gestion_fk, numero_periodo)
+CREATE TABLE acad.Periodo
+(
+    idPeriodo       INT             IDENTITY(1,1) NOT NULL,
+    idGestionFk     INT             NOT NULL,
+    numeroPeriodo   TINYINT         NOT NULL,   
+    nombrePeriodo   VARCHAR(30)     NOT NULL,   
+    fechaInicio     DATE            NOT NULL,
+    fechaFin        DATE            NOT NULL,
+    fechaCierreNotas DATE           NULL,
+    CONSTRAINT PkPeriodo PRIMARY KEY (idPeriodo),
+    CONSTRAINT FkPeriodoGestion FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion),
+    CONSTRAINT UqPeriodoGestionNum UNIQUE (idGestionFk, numeroPeriodo)
 );
 GO
 
-CREATE TABLE acad.Grado (
-    id_grado        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_nivel_fk     TINYINT         NOT NULL REFERENCES acad.NivelEducativo(id_nivel),
-    numero_grado    TINYINT         NOT NULL,
-    nombre_grado    VARCHAR(30)     NOT NULL,
-    UNIQUE (id_nivel_fk, numero_grado)
+CREATE TABLE acad.Grado
+(
+    idGrado         INT             IDENTITY(1,1) NOT NULL,
+    idNivelFk       TINYINT         NOT NULL,
+    numeroGrado     TINYINT         NOT NULL,
+    nombreGrado     VARCHAR(30)     NOT NULL,   
+    CONSTRAINT PkGrado PRIMARY KEY (idGrado),
+    CONSTRAINT FkGradoNivel FOREIGN KEY (idNivelFk) REFERENCES acad.NivelEducativo(idNivel),
+    CONSTRAINT UqGradoNivelNum UNIQUE (idNivelFk, numeroGrado)
 );
 GO
 
-CREATE TABLE acad.Curso (
-    id_curso        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_grado_fk     INT             NOT NULL REFERENCES acad.Grado(id_grado),
-    id_gestion_fk   INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
-    paralelo        CHAR(2)         NOT NULL,
-    turno           VARCHAR(10)     NOT NULL,
-    id_ambiente_fk  INT             NULL REFERENCES inf.Ambiente(id_ambiente),
-    id_personal_tutor_fk INT        NULL REFERENCES per.Personal(id_personal),
-    capacidad_max   SMALLINT        NOT NULL DEFAULT 30,
-    UNIQUE (id_grado_fk, id_gestion_fk, paralelo, turno)
+CREATE TABLE acad.Curso
+(
+    idCurso             INT             IDENTITY(1,1) NOT NULL,
+    idGradoFk           INT             NOT NULL,
+    idGestionFk         INT             NOT NULL,
+    paralelo            CHAR(2)         NOT NULL,   
+    turno               VARCHAR(10)     NOT NULL,   
+    idAmbienteFk        INT             NULL,       
+    idPersonalTutorFk   INT             NULL,       
+    capacidadMax        SMALLINT        NOT NULL DEFAULT 30,
+    CONSTRAINT PkCurso PRIMARY KEY (idCurso),
+    CONSTRAINT UqCursoGradoGestParalTurno UNIQUE (idGradoFk, idGestionFk, paralelo, turno),
+    CONSTRAINT FkCursoGrado    FOREIGN KEY (idGradoFk) REFERENCES acad.Grado(idGrado),
+    CONSTRAINT FkCursoGestion  FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion),
+    CONSTRAINT FkCursoAmbiente FOREIGN KEY (idAmbienteFk) REFERENCES inf.Ambiente(idAmbiente),
+    CONSTRAINT FkCursoTutor    FOREIGN KEY (idPersonalTutorFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
-CREATE TABLE acad.AreaCurricular (
-    id_area         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_area     VARCHAR(80)     NOT NULL
+CREATE TABLE acad.AreaCurricular
+(
+    idArea          INT             IDENTITY(1,1) NOT NULL,
+    nombreArea      VARCHAR(80)     NOT NULL,
+    CONSTRAINT PkAreaCurricular PRIMARY KEY (idArea)
 );
 GO
 
-CREATE TABLE acad.Materia (
-    id_materia      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_area_fk      INT             NOT NULL REFERENCES acad.AreaCurricular(id_area),
-    nombre_materia  VARCHAR(100)    NOT NULL,
-    es_troncal      BIT             NOT NULL DEFAULT 1,
-    es_idioma_extranjero BIT        NOT NULL DEFAULT 0
+CREATE TABLE acad.Materia
+(
+    idMateria           INT             IDENTITY(1,1) NOT NULL,
+    idAreaFk            INT             NOT NULL,
+    nombreMateria       VARCHAR(100)    NOT NULL,
+    esTroncal           BIT             NOT NULL DEFAULT 1,
+    esIdiomaExtranjero  BIT             NOT NULL DEFAULT 0,
+    CONSTRAINT PkMateria PRIMARY KEY (idMateria),
+    CONSTRAINT FkMateriaArea FOREIGN KEY (idAreaFk) REFERENCES acad.AreaCurricular(idArea)
 );
 GO
 
-CREATE TABLE acad.PlanEstudio (
-    id_plan_estudio INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_grado_fk     INT             NOT NULL REFERENCES acad.Grado(id_grado),
-    id_materia_fk   INT             NOT NULL REFERENCES acad.Materia(id_materia),
-    horas_semana    TINYINT         NOT NULL DEFAULT 4,
-    UNIQUE (id_grado_fk, id_materia_fk)
+CREATE TABLE acad.PlanEstudio
+(
+    idPlanEstudio   INT             IDENTITY(1,1) NOT NULL,
+    idGradoFk       INT             NOT NULL,
+    idMateriaFk     INT             NOT NULL,
+    horasSemana     TINYINT         NOT NULL DEFAULT 4,
+    CONSTRAINT PkPlanEstudio PRIMARY KEY (idPlanEstudio),
+    CONSTRAINT UqPlanEstudioGradoMateria UNIQUE (idGradoFk, idMateriaFk),
+    CONSTRAINT FkPlanEstudioGrado   FOREIGN KEY (idGradoFk) REFERENCES acad.Grado(idGrado),
+    CONSTRAINT FkPlanEstudioMateria FOREIGN KEY (idMateriaFk) REFERENCES acad.Materia(idMateria)
 );
 GO
 
-CREATE TABLE acad.AsignacionDocente (
-    id_asignacion   INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_curso_fk     INT             NOT NULL REFERENCES acad.Curso(id_curso),
-    id_materia_fk   INT             NOT NULL REFERENCES acad.Materia(id_materia),
-    id_personal_fk  INT             NOT NULL REFERENCES per.Personal(id_personal),
-    UNIQUE (id_curso_fk, id_materia_fk)
+CREATE TABLE acad.AsignacionDocente
+(
+    idAsignacion    INT             IDENTITY(1,1) NOT NULL,
+    idCursoFk       INT             NOT NULL,
+    idMateriaFk     INT             NOT NULL,
+    idPersonalFk    INT             NOT NULL,
+    CONSTRAINT PkAsignacionDocente PRIMARY KEY (idAsignacion),
+    CONSTRAINT UqAsignacionCursoMateria UNIQUE (idCursoFk, idMateriaFk),
+    CONSTRAINT FkAsignacionCurso   FOREIGN KEY (idCursoFk) REFERENCES acad.Curso(idCurso),
+    CONSTRAINT FkAsignacionMateria FOREIGN KEY (idMateriaFk) REFERENCES acad.Materia(idMateria),
+    CONSTRAINT FkAsignacionPersonal FOREIGN KEY (idPersonalFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
-CREATE TABLE acad.BloqueHorario (
-    id_bloque       INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_bloque   VARCHAR(20)     NOT NULL,
-    hora_inicio     TIME            NOT NULL,
-    hora_fin        TIME            NOT NULL
+CREATE TABLE acad.BloqueHorario
+(
+    idBloque        INT             IDENTITY(1,1) NOT NULL,
+    nombreBloque    VARCHAR(20)     NOT NULL,   
+    horaInicio      TIME            NOT NULL,
+    horaFin         TIME            NOT NULL,
+    CONSTRAINT PkBloqueHorario PRIMARY KEY (idBloque)
 );
 GO
 
-CREATE TABLE acad.Horario (
-    id_horario      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_asignacion_fk INT            NOT NULL REFERENCES acad.AsignacionDocente(id_asignacion),
-    dia_semana      TINYINT         NOT NULL CHECK (dia_semana BETWEEN 1 AND 7),
-    id_bloque_fk    INT             NOT NULL REFERENCES acad.BloqueHorario(id_bloque),
-    id_ambiente_fk  INT             NULL REFERENCES inf.Ambiente(id_ambiente)
+CREATE TABLE acad.Horario
+(
+    idHorario       INT             IDENTITY(1,1) NOT NULL,
+    idAsignacionFk  INT             NOT NULL,
+    diaSemana       TINYINT         NOT NULL,   
+    idBloqueFk      INT             NOT NULL,
+    idAmbienteFk    INT             NULL,
+    CONSTRAINT PkHorario PRIMARY KEY (idHorario),
+    CONSTRAINT FkHorarioAsignacion FOREIGN KEY (idAsignacionFk) REFERENCES acad.AsignacionDocente(idAsignacion),
+    CONSTRAINT FkHorarioBloque     FOREIGN KEY (idBloqueFk) REFERENCES acad.BloqueHorario(idBloque),
+    CONSTRAINT FkHorarioAmbiente   FOREIGN KEY (idAmbienteFk) REFERENCES inf.Ambiente(idAmbiente),
+    CONSTRAINT ChkHorarioDia CHECK (diaSemana BETWEEN 1 AND 7)
 );
 GO
 
-CREATE TABLE acad.Matricula (
-    id_matricula        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_curso_fk         INT             NOT NULL REFERENCES acad.Curso(id_curso),
-    fecha_inscripcion   DATE            NOT NULL,
-    es_estudiante_nuevo BIT             NOT NULL DEFAULT 0,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Activa',
-    fecha_retiro        DATE            NULL,
-    motivo_retiro       VARCHAR(150)    NULL,
-    UNIQUE (id_estudiante_fk, id_curso_fk)
+CREATE TABLE acad.Matricula
+(
+    idMatricula          INT             IDENTITY(1,1) NOT NULL,
+    idEstudianteFk       INT             NOT NULL,
+    idCursoFk            INT             NOT NULL,
+    fechaInscripcion     DATE            NOT NULL,
+    esEstudianteNuevo    BIT             NOT NULL DEFAULT 0,
+    estado               VARCHAR(20)     NOT NULL DEFAULT 'Activa', 
+    fechaRetiro          DATE            NULL,
+    motivoRetiro         VARCHAR(150)    NULL,
+    CONSTRAINT PkMatricula PRIMARY KEY (idMatricula),
+    CONSTRAINT UqMatriculaEstCurso UNIQUE (idEstudianteFk, idCursoFk),
+    CONSTRAINT FkMatriculaEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkMatriculaCurso      FOREIGN KEY (idCursoFk) REFERENCES acad.Curso(idCurso),
+    CONSTRAINT ChkMatriculaEstado CHECK (estado IN ('Activa','Retirada','Trasladada'))
 );
 GO
 
-CREATE TABLE acad.TipoEvaluacion (
-    id_tipo_evaluacion INT           IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo        VARCHAR(50)   NOT NULL,
-    ponderacion_pct    DECIMAL(5,2)  NOT NULL DEFAULT 100.00
+CREATE TABLE acad.TipoEvaluacion
+(
+    idTipoEvaluacion INT           IDENTITY(1,1) NOT NULL,
+    nombreTipo       VARCHAR(50)   NOT NULL,
+    ponderacionPct   DECIMAL(5,2)  NOT NULL DEFAULT 100.00,   
+    CONSTRAINT PkTipoEvaluacion PRIMARY KEY (idTipoEvaluacion)
 );
 GO
 
-CREATE TABLE acad.Evaluacion (
-    id_evaluacion       INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_asignacion_fk    INT             NOT NULL REFERENCES acad.AsignacionDocente(id_asignacion),
-    id_periodo_fk       INT             NOT NULL REFERENCES acad.Periodo(id_periodo),
-    id_tipo_evaluacion_fk INT           NOT NULL REFERENCES acad.TipoEvaluacion(id_tipo_evaluacion),
-    nombre_evaluacion   VARCHAR(150)    NOT NULL,
-    fecha_evaluacion    DATE            NOT NULL,
-    nota_maxima         DECIMAL(5,2)    NOT NULL DEFAULT 100.00
+CREATE TABLE acad.Evaluacion
+(
+    idEvaluacion          INT             IDENTITY(1,1) NOT NULL,
+    idAsignacionFk        INT             NOT NULL,
+    idPeriodoFk           INT             NOT NULL,
+    idTipoEvaluacionFk    INT             NOT NULL,
+    nombreEvaluacion      VARCHAR(150)    NOT NULL,
+    fechaEvaluacion       DATE            NOT NULL,
+    notaMaxima            DECIMAL(5,2)    NOT NULL DEFAULT 100.00,
+    CONSTRAINT PkEvaluacion PRIMARY KEY (idEvaluacion),
+    CONSTRAINT FkEvaluacionAsignacion FOREIGN KEY (idAsignacionFk) REFERENCES acad.AsignacionDocente(idAsignacion),
+    CONSTRAINT FkEvaluacionPeriodo    FOREIGN KEY (idPeriodoFk) REFERENCES acad.Periodo(idPeriodo),
+    CONSTRAINT FkEvaluacionTipo       FOREIGN KEY (idTipoEvaluacionFk) REFERENCES acad.TipoEvaluacion(idTipoEvaluacion)
 );
 GO
 
-CREATE TABLE acad.Calificacion (
-    id_calificacion     BIGINT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_evaluacion_fk    INT             NOT NULL REFERENCES acad.Evaluacion(id_evaluacion),
-    id_matricula_fk     INT             NOT NULL REFERENCES acad.Matricula(id_matricula),
-    nota_obtenida       DECIMAL(5,2)    NOT NULL CHECK (nota_obtenida >= 0),
+CREATE TABLE acad.Calificacion
+(
+    idCalificacion      BIGINT          IDENTITY(1,1) NOT NULL,
+    idEvaluacionFk      INT             NOT NULL,
+    idMatriculaFk       INT             NOT NULL,
+    notaObtenida        DECIMAL(5,2)    NOT NULL,
     observacion         VARCHAR(300)    NULL,
-    fecha_registro      DATETIME        NOT NULL DEFAULT GETDATE(),
-    UNIQUE (id_evaluacion_fk, id_matricula_fk)
+    fechaRegistro       DATETIME        NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT PkCalificacion PRIMARY KEY (idCalificacion),
+    CONSTRAINT UqCalificacionEvalMatricula UNIQUE (idEvaluacionFk, idMatriculaFk),
+    CONSTRAINT FkCalificacionEvaluacion FOREIGN KEY (idEvaluacionFk) REFERENCES acad.Evaluacion(idEvaluacion),
+    CONSTRAINT FkCalificacionMatricula  FOREIGN KEY (idMatriculaFk) REFERENCES acad.Matricula(idMatricula),
+    CONSTRAINT ChkCalificacionNota CHECK (notaObtenida >= 0)
 );
 GO
 
-CREATE TABLE acad.PromedioBimestral (
-    id_promedio         BIGINT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_matricula_fk     INT             NOT NULL REFERENCES acad.Matricula(id_matricula),
-    id_asignacion_fk    INT             NOT NULL REFERENCES acad.AsignacionDocente(id_asignacion),
-    id_periodo_fk       INT             NOT NULL REFERENCES acad.Periodo(id_periodo),
-    nota_promedio       DECIMAL(5,2)    NOT NULL,
+CREATE TABLE acad.PromedioBimestral
+(
+    idPromedio          BIGINT          IDENTITY(1,1) NOT NULL,
+    idMatriculaFk       INT             NOT NULL,
+    idAsignacionFk      INT             NOT NULL,
+    idPeriodoFk         INT             NOT NULL,
+    notaPromedio        DECIMAL(5,2)    NOT NULL,
     aprobado            BIT             NOT NULL,
-    fecha_calculo       DATETIME        NOT NULL DEFAULT GETDATE(),
-    UNIQUE (id_matricula_fk, id_asignacion_fk, id_periodo_fk)
+    fechaCalculo        DATETIME        NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT PkPromedioBimestral PRIMARY KEY (idPromedio),
+    CONSTRAINT UqPromedioMatAsigPer UNIQUE (idMatriculaFk, idAsignacionFk, idPeriodoFk),
+    CONSTRAINT FkPromedioMatricula  FOREIGN KEY (idMatriculaFk) REFERENCES acad.Matricula(idMatricula),
+    CONSTRAINT FkPromedioAsignacion FOREIGN KEY (idAsignacionFk) REFERENCES acad.AsignacionDocente(idAsignacion),
+    CONSTRAINT FkPromedioPeriodo    FOREIGN KEY (idPeriodoFk) REFERENCES acad.Periodo(idPeriodo)
 );
 GO
 
-CREATE TABLE acad.TipoAsistencia (
-    id_tipo_asistencia  TINYINT         IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo         VARCHAR(30)     NOT NULL,
-    afecta_negativamente BIT            NOT NULL DEFAULT 0
+CREATE TABLE acad.TipoAsistencia
+(
+    idTipoAsistencia     TINYINT         IDENTITY(1,1) NOT NULL,
+    nombreTipo           VARCHAR(30)     NOT NULL,
+    afectaNegativamente  BIT             NOT NULL DEFAULT 0,
+    CONSTRAINT PkTipoAsistencia PRIMARY KEY (idTipoAsistencia)
 );
 GO
 
-CREATE TABLE acad.Asistencia (
-    id_asistencia       BIGINT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_matricula_fk     INT             NOT NULL REFERENCES acad.Matricula(id_matricula),
-    fecha               DATE            NOT NULL,
-    id_tipo_asistencia_fk TINYINT       NOT NULL REFERENCES acad.TipoAsistencia(id_tipo_asistencia),
-    hora_registro       TIME            NULL,
-    justificativo       VARCHAR(300)    NULL,
-    id_personal_registra_fk INT         NULL REFERENCES per.Personal(id_personal),
-    UNIQUE (id_matricula_fk, fecha)
+CREATE TABLE acad.Asistencia
+(
+    idAsistencia          BIGINT          IDENTITY(1,1) NOT NULL,
+    idMatriculaFk         INT             NOT NULL,
+    fecha                 DATE            NOT NULL,
+    idTipoAsistenciaFk    TINYINT         NOT NULL,
+    horaRegistro          TIME            NULL,
+    justificativo         VARCHAR(300)    NULL,
+    idPersonalRegistraFk  INT             NULL,   
+    CONSTRAINT PkAsistencia PRIMARY KEY (idAsistencia),
+    CONSTRAINT UqAsistenciaMatriculaFecha UNIQUE (idMatriculaFk, fecha),
+    CONSTRAINT FkAsistenciaMatricula FOREIGN KEY (idMatriculaFk) REFERENCES acad.Matricula(idMatricula),
+    CONSTRAINT FkAsistenciaTipo      FOREIGN KEY (idTipoAsistenciaFk) REFERENCES acad.TipoAsistencia(idTipoAsistencia),
+    CONSTRAINT FkAsistenciaPersonal  FOREIGN KEY (idPersonalRegistraFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
-CREATE TABLE acad.TipoIncidenciaConducta (
-    id_tipo_incidencia  INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo         VARCHAR(80)     NOT NULL,
-    es_positiva         BIT             NOT NULL DEFAULT 0,
-    puntos              INT             NOT NULL DEFAULT 0
+CREATE TABLE acad.TipoIncidenciaConducta
+(
+    idTipoIncidencia    INT             IDENTITY(1,1) NOT NULL,
+    nombreTipo          VARCHAR(80)     NOT NULL,   
+    esPositiva          BIT             NOT NULL DEFAULT 0,
+    puntos              INT             NOT NULL DEFAULT 0,    
+    CONSTRAINT PkTipoIncidenciaConducta PRIMARY KEY (idTipoIncidencia)
 );
 GO
 
-CREATE TABLE acad.IncidenciaConducta (
-    id_incidencia        BIGINT         IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_matricula_fk      INT            NOT NULL REFERENCES acad.Matricula(id_matricula),
-    id_tipo_incidencia_fk INT           NOT NULL REFERENCES acad.TipoIncidenciaConducta(id_tipo_incidencia),
-    id_personal_reporta_fk INT          NOT NULL REFERENCES per.Personal(id_personal),
-    fecha                DATE           NOT NULL,
-    descripcion          VARCHAR(500)   NOT NULL,
-    accion_tomada        VARCHAR(300)   NULL,
-    notificado_tutor     BIT            NOT NULL DEFAULT 0
+CREATE TABLE acad.IncidenciaConducta
+(
+    idIncidencia          BIGINT         IDENTITY(1,1) NOT NULL,
+    idMatriculaFk         INT            NOT NULL,
+    idTipoIncidenciaFk    INT            NOT NULL,
+    idPersonalReportaFk   INT            NOT NULL,
+    fecha                 DATE           NOT NULL,
+    descripcion           VARCHAR(500)   NOT NULL,
+    accionTomada          VARCHAR(300)   NULL,
+    notificadoTutor       BIT            NOT NULL DEFAULT 0,
+    CONSTRAINT PkIncidenciaConducta PRIMARY KEY (idIncidencia),
+    CONSTRAINT FkIncidenciaMatricula FOREIGN KEY (idMatriculaFk) REFERENCES acad.Matricula(idMatricula),
+    CONSTRAINT FkIncidenciaTipo      FOREIGN KEY (idTipoIncidenciaFk) REFERENCES acad.TipoIncidenciaConducta(idTipoIncidencia),
+    CONSTRAINT FkIncidenciaPersonal  FOREIGN KEY (idPersonalReportaFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
@@ -482,83 +632,116 @@ GO
    MÓDULO: fin (Financiero)
    ============================================================================ */
 
-CREATE TABLE fin.ConceptoCobro (
-    id_concepto         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_concepto     VARCHAR(80)     NOT NULL,
-    es_recurrente       BIT             NOT NULL DEFAULT 1
+CREATE TABLE fin.ConceptoCobro
+(
+    idConcepto          INT             IDENTITY(1,1) NOT NULL,
+    nombreConcepto      VARCHAR(80)     NOT NULL,
+    esRecurrente        BIT             NOT NULL DEFAULT 1,  
+    CONSTRAINT PkConceptoCobro PRIMARY KEY (idConcepto)
 );
 GO
 
-CREATE TABLE fin.Tarifario (
-    id_tarifa           INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_concepto_fk      INT             NOT NULL REFERENCES fin.ConceptoCobro(id_concepto),
-    id_grado_fk         INT             NOT NULL REFERENCES acad.Grado(id_grado),
-    id_gestion_fk       INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
+CREATE TABLE fin.Tarifario
+(
+    idTarifa            INT             IDENTITY(1,1) NOT NULL,
+    idConceptoFk        INT             NOT NULL,
+    idGradoFk           INT             NOT NULL,
+    idGestionFk         INT             NOT NULL,
     monto               DECIMAL(10,2)   NOT NULL,
     moneda              CHAR(3)         NOT NULL DEFAULT 'BOB',
-    UNIQUE (id_concepto_fk, id_grado_fk, id_gestion_fk)
+    CONSTRAINT PkTarifario PRIMARY KEY (idTarifa),
+    CONSTRAINT UqTarifarioConcGradoGest UNIQUE (idConceptoFk, idGradoFk, idGestionFk),
+    CONSTRAINT FkTarifarioConcepto FOREIGN KEY (idConceptoFk) REFERENCES fin.ConceptoCobro(idConcepto),
+    CONSTRAINT FkTarifarioGrado    FOREIGN KEY (idGradoFk) REFERENCES acad.Grado(idGrado),
+    CONSTRAINT FkTarifarioGestion  FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion)
 );
 GO
 
-CREATE TABLE fin.TipoBeca (
-    id_tipo_beca        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_beca         VARCHAR(100)    NOT NULL,
-    porcentaje_descuento DECIMAL(5,2)   NOT NULL CHECK (porcentaje_descuento BETWEEN 0 AND 100),
-    requiere_aprobacion BIT             NOT NULL DEFAULT 1
+CREATE TABLE fin.TipoBeca
+(
+    idTipoBeca           INT             IDENTITY(1,1) NOT NULL,
+    nombreBeca           VARCHAR(100)    NOT NULL,    
+    porcentajeDescuento  DECIMAL(5,2)    NOT NULL,    
+    requiereAprobacion   BIT             NOT NULL DEFAULT 1,
+    CONSTRAINT PkTipoBeca PRIMARY KEY (idTipoBeca),
+    CONSTRAINT ChkTipoBecaPct CHECK (porcentajeDescuento BETWEEN 0 AND 100)
 );
 GO
 
-CREATE TABLE fin.BecaEstudiante (
-    id_beca_estudiante  INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_tipo_beca_fk     INT             NOT NULL REFERENCES fin.TipoBeca(id_tipo_beca),
-    id_gestion_fk       INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
-    fecha_otorgamiento  DATE            NOT NULL,
-    id_personal_aprueba_fk INT          NULL REFERENCES per.Personal(id_personal),
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Vigente',
-    observaciones       VARCHAR(300)    NULL
+CREATE TABLE fin.BecaEstudiante
+(
+    idBecaEstudiante       INT             IDENTITY(1,1) NOT NULL,
+    idEstudianteFk         INT             NOT NULL,
+    idTipoBecaFk           INT             NOT NULL,
+    idGestionFk            INT             NOT NULL,
+    fechaOtorgamiento      DATE            NOT NULL,
+    idPersonalApruebaFk    INT             NULL,
+    estado                 VARCHAR(20)     NOT NULL DEFAULT 'Vigente', 
+    observaciones          VARCHAR(300)    NULL,
+    CONSTRAINT PkBecaEstudiante PRIMARY KEY (idBecaEstudiante),
+    CONSTRAINT FkBecaEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkBecaTipo       FOREIGN KEY (idTipoBecaFk) REFERENCES fin.TipoBeca(idTipoBeca),
+    CONSTRAINT FkBecaGestion    FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion),
+    CONSTRAINT FkBecaPersonal   FOREIGN KEY (idPersonalApruebaFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
-CREATE TABLE fin.Factura (
-    id_factura          BIGINT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_padre_tutor_responsable_fk INT   NOT NULL REFERENCES per.PadreTutor(id_padre_tutor),
-    numero_factura      VARCHAR(30)     NOT NULL UNIQUE,
-    fecha_emision       DATE            NOT NULL,
-    fecha_vencimiento   DATE            NOT NULL,
-    monto_total         DECIMAL(10,2)   NOT NULL,
-    monto_descuento     DECIMAL(10,2)   NOT NULL DEFAULT 0,
-    monto_neto          DECIMAL(10,2)   NOT NULL,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Pendiente'
+CREATE TABLE fin.Factura
+(
+    idFactura                     BIGINT          IDENTITY(1,1) NOT NULL,
+    idEstudianteFk                INT             NOT NULL,
+    idPadreTutorResponsableFk     INT             NOT NULL,
+    numeroFactura                 VARCHAR(30)     NOT NULL,
+    fechaEmision                  DATE            NOT NULL,
+    fechaVencimiento              DATE            NOT NULL,
+    montoTotal                    DECIMAL(10,2)   NOT NULL,
+    montoDescuento                DECIMAL(10,2)   NOT NULL DEFAULT 0,
+    montoNeto                     DECIMAL(10,2)   NOT NULL,
+    estado                        VARCHAR(20)     NOT NULL DEFAULT 'Pendiente', 
+    CONSTRAINT PkFactura PRIMARY KEY (idFactura),
+    CONSTRAINT UqFacturaNumero UNIQUE (numeroFactura),
+    CONSTRAINT FkFacturaEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkFacturaResponsable FOREIGN KEY (idPadreTutorResponsableFk) REFERENCES per.PadreTutor(idPadreTutor),
+    CONSTRAINT ChkFacturaEstado CHECK (estado IN ('Pendiente','Pagada','Vencida','Anulada','Pago Parcial'))
 );
 GO
 
-CREATE TABLE fin.DetalleFactura (
-    id_detalle_factura  BIGINT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_factura_fk       BIGINT          NOT NULL REFERENCES fin.Factura(id_factura),
-    id_concepto_fk      INT             NOT NULL REFERENCES fin.ConceptoCobro(id_concepto),
+CREATE TABLE fin.DetalleFactura
+(
+    idDetalleFactura    BIGINT          IDENTITY(1,1) NOT NULL,
+    idFacturaFk         BIGINT          NOT NULL,
+    idConceptoFk        INT             NOT NULL,
     descripcion         VARCHAR(150)    NOT NULL,
-    monto_unitario      DECIMAL(10,2)   NOT NULL,
+    montoUnitario       DECIMAL(10,2)   NOT NULL,
     cantidad            SMALLINT        NOT NULL DEFAULT 1,
-    subtotal            DECIMAL(10,2)   NOT NULL
+    subtotal            DECIMAL(10,2)   NOT NULL,
+    CONSTRAINT PkDetalleFactura PRIMARY KEY (idDetalleFactura),
+    CONSTRAINT FkDetFacturaFactura  FOREIGN KEY (idFacturaFk) REFERENCES fin.Factura(idFactura),
+    CONSTRAINT FkDetFacturaConcepto FOREIGN KEY (idConceptoFk) REFERENCES fin.ConceptoCobro(idConcepto)
 );
 GO
 
-CREATE TABLE fin.MetodoPago (
-    id_metodo_pago      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_metodo       VARCHAR(40)     NOT NULL
+CREATE TABLE fin.MetodoPago
+(
+    idMetodoPago        INT             IDENTITY(1,1) NOT NULL,
+    nombreMetodo        VARCHAR(40)     NOT NULL,   
+    CONSTRAINT PkMetodoPago PRIMARY KEY (idMetodoPago)
 );
 GO
 
-CREATE TABLE fin.Pago (
-    id_pago             BIGINT         IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_factura_fk       BIGINT         NOT NULL REFERENCES fin.Factura(id_factura),
-    id_metodo_pago_fk   INT            NOT NULL REFERENCES fin.MetodoPago(id_metodo_pago),
-    fecha_pago          DATETIME       NOT NULL DEFAULT GETDATE(),
-    monto_pagado        DECIMAL(10,2)  NOT NULL,
-    numero_comprobante  VARCHAR(40)    NULL,
-    id_personal_cobra_fk INT           NULL REFERENCES per.Personal(id_personal)
+CREATE TABLE fin.Pago
+(
+    idPago                BIGINT         IDENTITY(1,1) NOT NULL,
+    idFacturaFk           BIGINT         NOT NULL,
+    idMetodoPagoFk        INT            NOT NULL,
+    fechaPago             DATETIME       NOT NULL DEFAULT GETDATE(),
+    montoPagado           DECIMAL(10,2)  NOT NULL,
+    numeroComprobante     VARCHAR(40)    NULL,
+    idPersonalCobraFk     INT            NULL,
+    CONSTRAINT PkPago PRIMARY KEY (idPago),
+    CONSTRAINT FkPagoFactura  FOREIGN KEY (idFacturaFk) REFERENCES fin.Factura(idFactura),
+    CONSTRAINT FkPagoMetodo   FOREIGN KEY (idMetodoPagoFk) REFERENCES fin.MetodoPago(idMetodoPago),
+    CONSTRAINT FkPagoPersonal FOREIGN KEY (idPersonalCobraFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
@@ -566,64 +749,86 @@ GO
    MÓDULO: trans (Transporte Escolar)
    ============================================================================ */
 
-CREATE TABLE trans.Vehiculo (
-    id_vehiculo         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    placa               VARCHAR(15)     NOT NULL UNIQUE,
+CREATE TABLE trans.Vehiculo
+(
+    idVehiculo          INT             IDENTITY(1,1) NOT NULL,
+    placa               VARCHAR(15)     NOT NULL,
     marca               VARCHAR(40)     NULL,
     modelo              VARCHAR(40)     NULL,
-    anio_fabricacion    SMALLINT        NULL,
-    capacidad_asientos  SMALLINT        NOT NULL,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Operativo'
+    anioFabricacion     SMALLINT        NULL,
+    capacidadAsientos   SMALLINT        NOT NULL,
+    estado              VARCHAR(20)     NOT NULL DEFAULT 'Operativo', 
+    CONSTRAINT PkVehiculo PRIMARY KEY (idVehiculo),
+    CONSTRAINT UqVehiculoPlaca UNIQUE (placa)
 );
 GO
 
-CREATE TABLE trans.Ruta (
-    id_ruta             INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_ruta         VARCHAR(80)     NOT NULL,
-    turno               VARCHAR(10)     NOT NULL,
-    id_vehiculo_fk      INT             NOT NULL REFERENCES trans.Vehiculo(id_vehiculo),
-    id_personal_chofer_fk INT           NOT NULL REFERENCES per.Personal(id_personal)
+CREATE TABLE trans.Ruta
+(
+    idRuta               INT             IDENTITY(1,1) NOT NULL,
+    nombreRuta           VARCHAR(80)     NOT NULL,    
+    turno                VARCHAR(10)     NOT NULL,    
+    idVehiculoFk         INT             NOT NULL,
+    idPersonalChoferFk   INT             NOT NULL,
+    CONSTRAINT PkRuta PRIMARY KEY (idRuta),
+    CONSTRAINT FkRutaVehiculo FOREIGN KEY (idVehiculoFk) REFERENCES trans.Vehiculo(idVehiculo),
+    CONSTRAINT FkRutaChofer   FOREIGN KEY (idPersonalChoferFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
-CREATE TABLE trans.RutaAcompanante (
-    id_ruta_fk          INT             NOT NULL REFERENCES trans.Ruta(id_ruta),
-    id_personal_fk      INT             NOT NULL REFERENCES per.Personal(id_personal),
-    PRIMARY KEY (id_ruta_fk, id_personal_fk)
+CREATE TABLE trans.RutaAcompanante
+(
+    idRutaFk            INT             NOT NULL,
+    idPersonalFk        INT             NOT NULL,
+    CONSTRAINT PkRutaAcompanante PRIMARY KEY (idRutaFk, idPersonalFk),
+    CONSTRAINT FkRutaAcRuta     FOREIGN KEY (idRutaFk) REFERENCES trans.Ruta(idRuta),
+    CONSTRAINT FkRutaAcPersonal FOREIGN KEY (idPersonalFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
-CREATE TABLE trans.Parada (
-    id_parada           INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_ruta_fk          INT             NOT NULL REFERENCES trans.Ruta(id_ruta),
-    id_direccion_fk     INT             NOT NULL REFERENCES seg.Direccion(id_direccion),
+CREATE TABLE trans.Parada
+(
+    idParada            INT             IDENTITY(1,1) NOT NULL,
+    idRutaFk            INT             NOT NULL,
+    idDireccionFk       INT             NOT NULL,
     orden               TINYINT         NOT NULL,
-    hora_estimada       TIME            NOT NULL,
-    UNIQUE (id_ruta_fk, orden)
+    horaEstimada        TIME            NOT NULL,
+    CONSTRAINT PkParada PRIMARY KEY (idParada),
+    CONSTRAINT UqParadaRutaOrden UNIQUE (idRutaFk, orden),
+    CONSTRAINT FkParadaRuta      FOREIGN KEY (idRutaFk) REFERENCES trans.Ruta(idRuta),
+    CONSTRAINT FkParadaDireccion FOREIGN KEY (idDireccionFk) REFERENCES seg.Direccion(idDireccion)
 );
 GO
 
-CREATE TABLE trans.SuscripcionTransporte (
-    id_suscripcion      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_parada_fk        INT             NOT NULL REFERENCES trans.Parada(id_parada),
-    id_gestion_fk       INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
-    tipo_servicio       VARCHAR(20)     NOT NULL DEFAULT 'Ida y Vuelta',
-    fecha_inicio        DATE            NOT NULL,
-    fecha_fin           DATE            NULL,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Activa'
+CREATE TABLE trans.SuscripcionTransporte
+(
+    idSuscripcion        INT             IDENTITY(1,1) NOT NULL,
+    idEstudianteFk       INT             NOT NULL,
+    idParadaFk           INT             NOT NULL,
+    idGestionFk          INT             NOT NULL,
+    tipoServicio         VARCHAR(20)     NOT NULL DEFAULT 'Ida y Vuelta', 
+    fechaInicio          DATE            NOT NULL,
+    fechaFin             DATE            NULL,
+    estado               VARCHAR(20)     NOT NULL DEFAULT 'Activa',
+    CONSTRAINT PkSuscripcionTransporte PRIMARY KEY (idSuscripcion),
+    CONSTRAINT FkSuscTransEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkSuscTransParada     FOREIGN KEY (idParadaFk) REFERENCES trans.Parada(idParada),
+    CONSTRAINT FkSuscTransGestion    FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion)
 );
 GO
 
-CREATE TABLE trans.RegistroTransporte (
-    id_registro_transporte BIGINT       IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_suscripcion_fk   INT             NOT NULL REFERENCES trans.SuscripcionTransporte(id_suscripcion),
-    fecha               DATE            NOT NULL,
-    abordo_ida          BIT             NOT NULL DEFAULT 0,
-    abordo_vuelta       BIT             NOT NULL DEFAULT 0,
-    hora_abordaje_ida   TIME            NULL,
-    hora_abordaje_vuelta TIME           NULL,
-    UNIQUE (id_suscripcion_fk, fecha)
+CREATE TABLE trans.RegistroTransporte
+(
+    idRegistroTransporte BIGINT        IDENTITY(1,1) NOT NULL,
+    idSuscripcionFk      INT           NOT NULL,
+    fecha                DATE          NOT NULL,
+    abordoIda            BIT           NOT NULL DEFAULT 0,
+    abordoVuelta         BIT           NOT NULL DEFAULT 0,
+    horaAbordajeIda      TIME          NULL,
+    horaAbordajeVuelta   TIME          NULL,
+    CONSTRAINT PkRegistroTransporte PRIMARY KEY (idRegistroTransporte),
+    CONSTRAINT UqRegTransSuscFecha UNIQUE (idSuscripcionFk, fecha),
+    CONSTRAINT FkRegTransSuscripcion FOREIGN KEY (idSuscripcionFk) REFERENCES trans.SuscripcionTransporte(idSuscripcion)
 );
 GO
 
@@ -631,54 +836,72 @@ GO
    MÓDULO: com (Comedor / Cafetería)
    ============================================================================ */
 
-CREATE TABLE com.TipoMenu (
-    id_tipo_menu        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo         VARCHAR(50)     NOT NULL
+CREATE TABLE com.TipoMenu
+(
+    idTipoMenu           INT             IDENTITY(1,1) NOT NULL,
+    nombreTipo           VARCHAR(50)     NOT NULL,    
+    CONSTRAINT PkTipoMenu PRIMARY KEY (idTipoMenu)
 );
 GO
 
-CREATE TABLE com.Menu (
-    id_menu             INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_tipo_menu_fk     INT             NOT NULL REFERENCES com.TipoMenu(id_tipo_menu),
-    fecha               DATE            NOT NULL,
-    descripcion         VARCHAR(300)    NOT NULL,
-    info_nutricional    VARCHAR(300)    NULL,
-    contiene_alergenos  VARCHAR(200)    NULL,
-    costo               DECIMAL(8,2)    NOT NULL
+CREATE TABLE com.Menu
+(
+    idMenu                 INT             IDENTITY(1,1) NOT NULL,
+    idTipoMenuFk           INT             NOT NULL,
+    fecha                  DATE            NOT NULL,
+    descripcion            VARCHAR(300)    NOT NULL,
+    infoNutricional        VARCHAR(300)    NULL,
+    contieneAlergenos      VARCHAR(200)    NULL,
+    costo                  DECIMAL(8,2)    NOT NULL,
+    CONSTRAINT PkMenu PRIMARY KEY (idMenu),
+    CONSTRAINT FkMenuTipo FOREIGN KEY (idTipoMenuFk) REFERENCES com.TipoMenu(idTipoMenu)
 );
 GO
 
-CREATE TABLE com.RestriccionAlimentaria (
-    id_restriccion      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_restriccion  VARCHAR(80)     NOT NULL
+CREATE TABLE com.RestriccionAlimentaria
+(
+    idRestriccion         INT             IDENTITY(1,1) NOT NULL,
+    nombreRestriccion     VARCHAR(80)     NOT NULL,   
+    CONSTRAINT PkRestriccionAlimentaria PRIMARY KEY (idRestriccion)
 );
 GO
 
-CREATE TABLE com.EstudianteRestriccion (
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_restriccion_fk   INT             NOT NULL REFERENCES com.RestriccionAlimentaria(id_restriccion),
-    observacion         VARCHAR(200)    NULL,
-    PRIMARY KEY (id_estudiante_fk, id_restriccion_fk)
+CREATE TABLE com.EstudianteRestriccion
+(
+    idEstudianteFk        INT             NOT NULL,
+    idRestriccionFk       INT             NOT NULL,
+    observacion           VARCHAR(200)    NULL,
+    CONSTRAINT PkEstudianteRestriccion PRIMARY KEY (idEstudianteFk, idRestriccionFk),
+    CONSTRAINT FkErEstudiante   FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkErRestriccion  FOREIGN KEY (idRestriccionFk) REFERENCES com.RestriccionAlimentaria(idRestriccion)
 );
 GO
 
-CREATE TABLE com.SuscripcionComedor (
-    id_suscripcion_comedor INT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_gestion_fk       INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
-    tipo_plan           VARCHAR(20)     NOT NULL DEFAULT 'Mensual',
-    fecha_inicio        DATE            NOT NULL,
-    fecha_fin           DATE            NULL,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Activa'
+CREATE TABLE com.SuscripcionComedor
+(
+    idSuscripcionComedor INT            IDENTITY(1,1) NOT NULL,
+    idEstudianteFk       INT            NOT NULL,
+    idGestionFk          INT            NOT NULL,
+    tipoPlan             VARCHAR(20)    NOT NULL DEFAULT 'Mensual', 
+    fechaInicio          DATE           NOT NULL,
+    fechaFin             DATE           NULL,
+    estado               VARCHAR(20)    NOT NULL DEFAULT 'Activa',
+    CONSTRAINT PkSuscripcionComedor PRIMARY KEY (idSuscripcionComedor),
+    CONSTRAINT FkSuscComEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkSuscComGestion    FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion)
 );
 GO
 
-CREATE TABLE com.ConsumoComedor (
-    id_consumo          BIGINT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_suscripcion_comedor_fk INT       NOT NULL REFERENCES com.SuscripcionComedor(id_suscripcion_comedor),
-    id_menu_fk          INT             NOT NULL REFERENCES com.Menu(id_menu),
-    fecha               DATE            NOT NULL,
-    consumido           BIT             NOT NULL DEFAULT 1
+CREATE TABLE com.ConsumoComedor
+(
+    idConsumo                 BIGINT        IDENTITY(1,1) NOT NULL,
+    idSuscripcionComedorFk    INT           NOT NULL,
+    idMenuFk                  INT           NOT NULL,
+    fecha                     DATE          NOT NULL,
+    consumido                 BIT           NOT NULL DEFAULT 1,
+    CONSTRAINT PkConsumoComedor PRIMARY KEY (idConsumo),
+    CONSTRAINT FkConsumoSuscripcion FOREIGN KEY (idSuscripcionComedorFk) REFERENCES com.SuscripcionComedor(idSuscripcionComedor),
+    CONSTRAINT FkConsumoMenu        FOREIGN KEY (idMenuFk) REFERENCES com.Menu(idMenu)
 );
 GO
 
@@ -686,63 +909,89 @@ GO
    MÓDULO: bib (Biblioteca)
    ============================================================================ */
 
-CREATE TABLE bib.Categoria (
-    id_categoria        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_categoria    VARCHAR(80)     NOT NULL
+CREATE TABLE bib.Categoria
+(
+    idCategoria           INT             IDENTITY(1,1) NOT NULL,
+    nombreCategoria       VARCHAR(80)     NOT NULL,   
+    CONSTRAINT PkCategoria PRIMARY KEY (idCategoria)
 );
 GO
 
-CREATE TABLE bib.Editorial (
-    id_editorial        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_editorial    VARCHAR(100)    NOT NULL
+CREATE TABLE bib.Editorial
+(
+    idEditorial            INT            IDENTITY(1,1) NOT NULL,
+    nombreEditorial        VARCHAR(100)   NOT NULL,
+    CONSTRAINT PkEditorial PRIMARY KEY (idEditorial)
 );
 GO
 
-CREATE TABLE bib.Autor (
-    id_autor            INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_completo     VARCHAR(150)    NOT NULL,
-    nacionalidad        VARCHAR(60)     NULL
+CREATE TABLE bib.Autor
+(
+    idAutor                 INT            IDENTITY(1,1) NOT NULL,
+    nombreCompleto          VARCHAR(150)   NOT NULL,
+    nacionalidad            VARCHAR(60)    NULL,
+    CONSTRAINT PkAutor PRIMARY KEY (idAutor)
 );
 GO
 
-CREATE TABLE bib.Libro (
-    id_libro            INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    isbn                VARCHAR(20)     NULL,
-    titulo              VARCHAR(200)    NOT NULL,
-    id_categoria_fk     INT             NOT NULL REFERENCES bib.Categoria(id_categoria),
-    id_editorial_fk     INT             NULL REFERENCES bib.Editorial(id_editorial),
-    anio_publicacion    SMALLINT        NULL,
-    numero_paginas      SMALLINT        NULL
+CREATE TABLE bib.Libro
+(
+    idLibro                   INT          IDENTITY(1,1) NOT NULL,
+    isbn                      VARCHAR(20)  NULL,
+    titulo                    VARCHAR(200) NOT NULL,
+    idCategoriaFk             INT          NOT NULL,
+    idEditorialFk             INT          NULL,
+    anioPublicacion           SMALLINT     NULL,
+    numeroPaginas             SMALLINT     NULL,
+    CONSTRAINT PkLibro PRIMARY KEY (idLibro),
+    CONSTRAINT FkLibroCategoria FOREIGN KEY (idCategoriaFk) REFERENCES bib.Categoria(idCategoria),
+    CONSTRAINT FkLibroEditorial FOREIGN KEY (idEditorialFk) REFERENCES bib.Editorial(idEditorial)
 );
 GO
 
-CREATE TABLE bib.LibroAutor (
-    id_libro_fk         INT             NOT NULL REFERENCES bib.Libro(id_libro),
-    id_autor_fk         INT             NOT NULL REFERENCES bib.Autor(id_autor),
-    PRIMARY KEY (id_libro_fk, id_autor_fk)
+CREATE TABLE bib.LibroAutor
+(
+    idLibroFk               INT            NOT NULL,
+    idAutorFk               INT            NOT NULL,
+    CONSTRAINT PkLibroAutor PRIMARY KEY (idLibroFk, idAutorFk),
+    CONSTRAINT FkLibroAutorLibro FOREIGN KEY (idLibroFk) REFERENCES bib.Libro(idLibro),
+    CONSTRAINT FkLibroAutorAutor FOREIGN KEY (idAutorFk) REFERENCES bib.Autor(idAutor)
 );
 GO
 
-CREATE TABLE bib.Ejemplar (
-    id_ejemplar         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_libro_fk         INT             NOT NULL REFERENCES bib.Libro(id_libro),
-    codigo_inventario   VARCHAR(30)     NOT NULL UNIQUE,
-    estado_fisico       VARCHAR(20)     NOT NULL DEFAULT 'Bueno',
-    disponible          BIT             NOT NULL DEFAULT 1
+CREATE TABLE bib.Ejemplar
+(
+    idEjemplar                INT          IDENTITY(1,1) NOT NULL,
+    idLibroFk                 INT          NOT NULL,
+    codigoInventario          VARCHAR(30)  NOT NULL,
+    estadoFisico              VARCHAR(20)  NOT NULL DEFAULT 'Bueno', 
+    disponible                BIT          NOT NULL DEFAULT 1,
+    CONSTRAINT PkEjemplar PRIMARY KEY (idEjemplar),
+    CONSTRAINT UqEjemplarCodigo UNIQUE (codigoInventario),
+    CONSTRAINT FkEjemplarLibro FOREIGN KEY (idLibroFk) REFERENCES bib.Libro(idLibro)
 );
 GO
 
-CREATE TABLE bib.Prestamo (
-    id_prestamo         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_ejemplar_fk      INT             NOT NULL REFERENCES bib.Ejemplar(id_ejemplar),
-    id_estudiante_fk    INT             NULL REFERENCES per.Estudiante(id_estudiante),
-    id_personal_fk      INT             NULL REFERENCES per.Personal(id_personal),
-    fecha_prestamo      DATE            NOT NULL,
-    fecha_devolucion_esperada DATE      NOT NULL,
-    fecha_devolucion_real DATE          NULL,
-    estado              VARCHAR(20)     NOT NULL DEFAULT 'Prestado',
-    id_personal_atiende_fk INT          NOT NULL REFERENCES per.Personal(id_personal),
-    CHECK ((id_estudiante_fk IS NOT NULL AND id_personal_fk IS NULL) OR (id_estudiante_fk IS NULL AND id_personal_fk IS NOT NULL))
+CREATE TABLE bib.Prestamo
+(
+    idPrestamo                   INT          IDENTITY(1,1) NOT NULL,
+    idEjemplarFk                 INT          NOT NULL,
+    idEstudianteFk               INT          NULL,
+    idPersonalFk                 INT          NULL,
+    fechaPrestamo                DATE         NOT NULL,
+    fechaDevolucionEsperada      DATE         NOT NULL,
+    fechaDevolucionReal          DATE         NULL,
+    estado                       VARCHAR(20)  NOT NULL DEFAULT 'Prestado', 
+    idPersonalAtiendeFk          INT          NOT NULL,
+    CONSTRAINT PkPrestamo PRIMARY KEY (idPrestamo),
+    CONSTRAINT FkPrestamoEjemplar  FOREIGN KEY (idEjemplarFk) REFERENCES bib.Ejemplar(idEjemplar),
+    CONSTRAINT FkPrestamoEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkPrestamoPersonal   FOREIGN KEY (idPersonalFk) REFERENCES per.Personal(idPersonal),
+    CONSTRAINT FkPrestamoAtiende    FOREIGN KEY (idPersonalAtiendeFk) REFERENCES per.Personal(idPersonal),
+    CONSTRAINT ChkPrestamoSolicitante CHECK (
+        (idEstudianteFk IS NOT NULL AND idPersonalFk IS NULL) OR
+        (idEstudianteFk IS NULL AND idPersonalFk IS NOT NULL)
+    )
 );
 GO
 
@@ -750,33 +999,82 @@ GO
    MÓDULO: sal (Salud / Enfermería)
    ============================================================================ */
 
-CREATE TABLE sal.FichaMedica (
-    id_ficha_medica     INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante) UNIQUE,
-    peso_kg             DECIMAL(5,2)    NULL,
-    talla_cm            DECIMAL(5,2)    NULL,
-    alergias_conocidas  VARCHAR(500)    NULL,
-    medicacion_actual   VARCHAR(500)    NULL,
-    contacto_emergencia VARCHAR(200)    NULL
+CREATE TABLE sal.FichaMedica
+(
+    idFichaMedica               INT          IDENTITY(1,1) NOT NULL,
+    idEstudianteFk              INT          NOT NULL,
+    pesoKg                      DECIMAL(5,2) NULL,
+    tallaCm                     DECIMAL(5,2) NULL,
+    seguroMedico                VARCHAR(100) NULL,
+    numeroPoliza                VARCHAR(50)  NULL,
+    contactoEmergenciaNombre    VARCHAR(150) NULL,
+    contactoEmergenciaTelefono  VARCHAR(20)  NULL,
+    medicoCabecera              VARCHAR(150) NULL,
+    telefonoMedico              VARCHAR(20)  NULL,
+    observacionesGenerales      VARCHAR(500) NULL,
+    fechaActualizacion          DATETIME     NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT PkFichaMedica PRIMARY KEY (idFichaMedica),
+    CONSTRAINT UqFichaMedicaEstudiante UNIQUE (idEstudianteFk),
+    CONSTRAINT FkFichaMedicaEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante)
 );
 GO
 
-CREATE TABLE sal.CondicionMedica (
-    id_condicion        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_condicion    VARCHAR(100)    NOT NULL,
-    tipo                VARCHAR(30)     NOT NULL
+CREATE TABLE sal.CondicionMedica
+(
+    idCondicion               INT          IDENTITY(1,1) NOT NULL,
+    nombreCondicion           VARCHAR(100) NOT NULL,    
+    tipo                      VARCHAR(30)  NOT NULL,   
+    CONSTRAINT PkCondicionMedica PRIMARY KEY (idCondicion)
 );
 GO
 
-CREATE TABLE sal.AtencionEnfermeria (
-    id_atencion         INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_condicion_fk     INT             NOT NULL REFERENCES sal.CondicionMedica(id_condicion),
-    id_personal_atiende_fk INT          NOT NULL REFERENCES per.Personal(id_personal),
-    fecha_atencion      DATETIME        NOT NULL DEFAULT GETDATE(),
-    sintomas            VARCHAR(500)    NOT NULL,
-    tratamiento         VARCHAR(500)    NOT NULL,
-    fue_derivado_hospital BIT           NOT NULL DEFAULT 0
+CREATE TABLE sal.FichaCondicion
+(
+    idFichaMedicaFk             INT        NOT NULL,
+    idCondicionFk               INT        NOT NULL,
+    severidad                   VARCHAR(20) NULL,  
+    tratamiento                 VARCHAR(300) NULL,
+    CONSTRAINT PkFichaCondicion PRIMARY KEY (idFichaMedicaFk, idCondicionFk),
+    CONSTRAINT FkFcFicha     FOREIGN KEY (idFichaMedicaFk) REFERENCES sal.FichaMedica(idFichaMedica),
+    CONSTRAINT FkFcCondicion FOREIGN KEY (idCondicionFk) REFERENCES sal.CondicionMedica(idCondicion)
+);
+GO
+
+CREATE TABLE sal.Vacuna
+(
+    idVacuna                   INT         IDENTITY(1,1) NOT NULL,
+    nombreVacuna               VARCHAR(80) NOT NULL,
+    CONSTRAINT PkVacuna PRIMARY KEY (idVacuna)
+);
+GO
+
+CREATE TABLE sal.EstudianteVacuna
+(
+    idEstudianteVacuna            INT       IDENTITY(1,1) NOT NULL,
+    idEstudianteFk                INT       NOT NULL,
+    idVacunaFk                    INT       NOT NULL,
+    fechaAplicacion               DATE      NOT NULL,
+    dosis                         VARCHAR(20) NULL,
+    CONSTRAINT PkEstudianteVacuna PRIMARY KEY (idEstudianteVacuna),
+    CONSTRAINT FkEvEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkEvVacuna     FOREIGN KEY (idVacunaFk) REFERENCES sal.Vacuna(idVacuna)
+);
+GO
+
+CREATE TABLE sal.VisitaEnfermeria
+(
+    idVisita                    BIGINT     IDENTITY(1,1) NOT NULL,
+    idEstudianteFk              INT        NOT NULL,
+    idPersonalAtiendeFk         INT        NOT NULL,
+    fechaHora                   DATETIME   NOT NULL DEFAULT GETDATE(),
+    motivo                      VARCHAR(300) NOT NULL,
+    sintomas                    VARCHAR(300) NULL,
+    tratamientoAplicado         VARCHAR(300) NULL,
+    requirioRetiro              BIT        NOT NULL DEFAULT 0,
+    notificadoTutor             BIT        NOT NULL DEFAULT 0,
+    CONSTRAINT PkVisitaEnfermeria PRIMARY KEY (idVisita),
+    CONSTRAINT FkVisitaEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkVisitaPersonal   FOREIGN KEY (idPersonalAtiendeFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
@@ -784,27 +1082,69 @@ GO
    MÓDULO: ext (Actividades Extracurriculares)
    ============================================================================ */
 
-CREATE TABLE ext.CategoriaActividad (
-    id_categoria_actividad INT          IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_categoria    VARCHAR(60)     NOT NULL
+CREATE TABLE ext.CategoriaActividad
+(
+    idCategoriaActividad       INT         IDENTITY(1,1) NOT NULL,
+    nombreCategoria            VARCHAR(60) NOT NULL,    
+    CONSTRAINT PkCategoriaActividad PRIMARY KEY (idCategoriaActividad)
 );
 GO
 
-CREATE TABLE ext.ActividadExtracurricular (
-    id_actividad        INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_categoria_actividad_fk INT       NOT NULL REFERENCES ext.CategoriaActividad(id_categoria_actividad),
-    nombre_actividad    VARCHAR(100)    NOT NULL,
-    id_personal_encargado_fk INT        NOT NULL REFERENCES per.Personal(id_personal),
-    costo_adicional     DECIMAL(8,2)    NOT NULL DEFAULT 0.00
+CREATE TABLE ext.ActividadExtracurricular
+(
+    idActividad                  INT       IDENTITY(1,1) NOT NULL,
+    idCategoriaActividadFk       INT       NOT NULL,
+    nombreActividad              VARCHAR(100) NOT NULL,  
+    descripcion                  VARCHAR(300) NULL,
+    idPersonalEncargadoFk        INT       NOT NULL,
+    idAmbienteFk                 INT       NULL,
+    cupoMaximo                   SMALLINT  NULL,
+    costoAdicional               DECIMAL(8,2) NOT NULL DEFAULT 0,
+    CONSTRAINT PkActividadExtracurricular PRIMARY KEY (idActividad),
+    CONSTRAINT FkActividadCategoria FOREIGN KEY (idCategoriaActividadFk) REFERENCES ext.CategoriaActividad(idCategoriaActividad),
+    CONSTRAINT FkActividadPersonal  FOREIGN KEY (idPersonalEncargadoFk) REFERENCES per.Personal(idPersonal),
+    CONSTRAINT FkActividadAmbiente  FOREIGN KEY (idAmbienteFk) REFERENCES inf.Ambiente(idAmbiente)
 );
 GO
 
-CREATE TABLE ext.InscripcionActividad (
-    id_inscripcion      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_estudiante_fk    INT             NOT NULL REFERENCES per.Estudiante(id_estudiante),
-    id_actividad_fk     INT             NOT NULL REFERENCES ext.ActividadExtracurricular(id_actividad),
-    id_gestion_fk       INT             NOT NULL REFERENCES acad.Gestion(id_gestion),
-    fecha_inscripcion   DATE            NOT NULL
+CREATE TABLE ext.HorarioActividad
+(
+    idHorarioActividad          INT        IDENTITY(1,1) NOT NULL,
+    idActividadFk               INT        NOT NULL,
+    diaSemana                   TINYINT    NOT NULL,
+    horaInicio                  TIME       NOT NULL,
+    horaFin                     TIME       NOT NULL,
+    CONSTRAINT PkHorarioActividad PRIMARY KEY (idHorarioActividad),
+    CONSTRAINT FkHorarioActActividad FOREIGN KEY (idActividadFk) REFERENCES ext.ActividadExtracurricular(idActividad),
+    CONSTRAINT ChkHorarioActDia CHECK (diaSemana BETWEEN 1 AND 7)
+);
+GO
+
+CREATE TABLE ext.InscripcionActividad
+(
+    idInscripcionActividad        INT      IDENTITY(1,1) NOT NULL,
+    idEstudianteFk                INT      NOT NULL,
+    idActividadFk                 INT      NOT NULL,
+    idGestionFk                   INT      NOT NULL,
+    fechaInscripcion              DATE     NOT NULL,
+    estado                        VARCHAR(20) NOT NULL DEFAULT 'Activa',
+    CONSTRAINT PkInscripcionActividad PRIMARY KEY (idInscripcionActividad),
+    CONSTRAINT UqInscActEstActGest UNIQUE (idEstudianteFk, idActividadFk, idGestionFk),
+    CONSTRAINT FkInscActEstudiante FOREIGN KEY (idEstudianteFk) REFERENCES per.Estudiante(idEstudiante),
+    CONSTRAINT FkInscActActividad  FOREIGN KEY (idActividadFk) REFERENCES ext.ActividadExtracurricular(idActividad),
+    CONSTRAINT FkInscActGestion    FOREIGN KEY (idGestionFk) REFERENCES acad.Gestion(idGestion)
+);
+GO
+
+CREATE TABLE ext.LogroActividad
+(
+    idLogro                        BIGINT  IDENTITY(1,1) NOT NULL,
+    idInscripcionActividadFk       INT     NOT NULL,
+    nombreLogro                    VARCHAR(150) NOT NULL,   
+    fechaLogro                     DATE    NOT NULL,
+    nivelCompetencia               VARCHAR(50)  NULL,    
+    CONSTRAINT PkLogroActividad PRIMARY KEY (idLogro),
+    CONSTRAINT FkLogroInscripcion FOREIGN KEY (idInscripcionActividadFk) REFERENCES ext.InscripcionActividad(idInscripcionActividad)
 );
 GO
 
@@ -812,20 +1152,29 @@ GO
    MÓDULO: evt (Eventos Institucionales)
    ============================================================================ */
 
-CREATE TABLE evt.TipoEvento (
-    id_tipo_evento      INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo         VARCHAR(60)     NOT NULL
+CREATE TABLE evt.TipoEvento
+(
+    idTipoEvento               INT         IDENTITY(1,1) NOT NULL,
+    nombreTipo                 VARCHAR(60) NOT NULL,    
+    CONSTRAINT PkTipoEvento PRIMARY KEY (idTipoEvento)
 );
 GO
 
-CREATE TABLE evt.Evento (
-    id_evento           INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_tipo_evento_fk   INT             NOT NULL REFERENCES evt.TipoEvento(id_tipo_evento),
-    nombre_evento       VARCHAR(150)    NOT NULL,
-    dirigido_a          VARCHAR(50)     NOT NULL,
-    fecha_inicio        DATE            NOT NULL,
-    fecha_fin           DATE            NOT NULL,
-    lugar               VARCHAR(150)    NULL
+CREATE TABLE evt.Evento
+(
+    idEvento                     INT       IDENTITY(1,1) NOT NULL,
+    idTipoEventoFk               INT       NOT NULL,
+    nombreEvento                 VARCHAR(150) NOT NULL,
+    descripcion                  VARCHAR(500) NULL,
+    fechaInicio                  DATETIME  NOT NULL,
+    fechaFin                     DATETIME  NOT NULL,
+    idAmbienteFk                 INT       NULL,
+    idPersonalOrganizaFk         INT       NOT NULL,
+    dirigidoA                    VARCHAR(50) NOT NULL DEFAULT 'Toda la comunidad', 
+    CONSTRAINT PkEvento PRIMARY KEY (idEvento),
+    CONSTRAINT FkEventoTipo     FOREIGN KEY (idTipoEventoFk) REFERENCES evt.TipoEvento(idTipoEvento),
+    CONSTRAINT FkEventoAmbiente FOREIGN KEY (idAmbienteFk) REFERENCES inf.Ambiente(idAmbiente),
+    CONSTRAINT FkEventoPersonal FOREIGN KEY (idPersonalOrganizaFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
@@ -833,19 +1182,25 @@ GO
    MÓDULO: comu (Comunicación)
    ============================================================================ */
 
-CREATE TABLE comu.TipoComunicado (
-    id_tipo_comunicado  INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    nombre_tipo         VARCHAR(60)     NOT NULL
+CREATE TABLE comu.TipoComunicado
+(
+    idTipoComunicado  INT             IDENTITY(1,1) NOT NULL,
+    nombreTipo        VARCHAR(60)     NOT NULL,
+    CONSTRAINT PkTipoComunicado PRIMARY KEY (idTipoComunicado)
 );
 GO
 
-CREATE TABLE comu.Comunicado (
-    id_comunicado       INT             IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    id_tipo_comunicado_fk INT           NOT NULL REFERENCES comu.TipoComunicado(id_tipo_comunicado),
-    titulo              VARCHAR(150)    NOT NULL,
-    mensaje             VARCHAR(MAX)    NOT NULL,
-    fecha_envio         DATETIME        NOT NULL DEFAULT GETDATE(),
-    id_personal_remitente_fk INT        NOT NULL REFERENCES per.Personal(id_personal)
+CREATE TABLE comu.Comunicado
+(
+    idComunicado            INT             IDENTITY(1,1) NOT NULL,
+    idTipoComunicadoFk      INT             NOT NULL,
+    titulo                  VARCHAR(150)    NOT NULL,
+    mensaje                 VARCHAR(MAX)    NOT NULL,
+    fechaEnvio              DATETIME        NOT NULL DEFAULT GETDATE(),
+    idPersonalRemitenteFk   INT             NOT NULL,
+    CONSTRAINT PkComunicado PRIMARY KEY (idComunicado),
+    CONSTRAINT FkComunicadoTipo FOREIGN KEY (idTipoComunicadoFk) REFERENCES comu.TipoComunicado(idTipoComunicado),
+    CONSTRAINT FkComunicadoPersonal FOREIGN KEY (idPersonalRemitenteFk) REFERENCES per.Personal(idPersonal)
 );
 GO
 
