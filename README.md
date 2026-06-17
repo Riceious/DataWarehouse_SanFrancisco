@@ -23,7 +23,8 @@ Diseño e implementación de un Data Warehouse bajo arquitectura *Star Schema* p
  ┃ ┣ 📜 4_Capa_Semantica_DAX.md
  ┃ ┗ 📜 5_Diccionario_Extraccion_SSIS.md # Consultas SSIS para dimensiones
  ┣ 📂 sql/                 # Scripts DDL/DML para OLTP, DW y UDFs
- ┃ ┗ 📜 00_OltpSanFrancisco_DDL_Parcial.sql # Base de datos transaccional origen
+ ┃ ┣ 📜 01_OLTP_SanFrancisco_Completo.sql # Creación del sistema transaccional origen (3FN)
+ ┃ ┗ 📜 02_DW_SanFrancisco_Completo.sql # Creación del modelo analítico (Star Schema)
  ┣ 📂 ssis_etl/            # Solución de Visual Studio (Integration Services)
  ┣ 📂 powerbi/             # Archivos .pbix y reportes
  ┣ 📜 .gitignore
